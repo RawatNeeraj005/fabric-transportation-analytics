@@ -10,7 +10,7 @@ Data Factory -> Lakehouse (bronze / silver / gold) -> Warehouse -> Direct Lake s
 > on that synthetic sample and has no business meaning.
 
 Author: Neeraj Rawat - Senior Analytics Engineer / Microsoft Fabric Analytics Engineer
-([LINKEDIN_URL] | [EMAIL] | [Portfolio](https://rawatneeraj005.github.io/portfolio-website/))
+([LINKEDIN_URL] | [EMAIL] | [Portfolio](https://rawatneeraj005.github.io/))
 
 ---
 
