@@ -1,0 +1,19 @@
+table Vendor
+
+	column vendor_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: vendor_key
+
+	column vendor_name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: vendor_name
+
+	partition 'Vendor' = entity
+		mode: directLake
+		source
+			entityName: dim_vendor
+			schemaName: dw
+			expressionSource: DatabaseQuery

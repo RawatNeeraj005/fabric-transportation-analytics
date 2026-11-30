@@ -1,0 +1,24 @@
+table 'Payment Type'
+
+	column payment_type_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: payment_type_key
+
+	column payment_type_name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: payment_type_name
+
+	column is_card
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_card
+
+	partition 'Payment Type' = entity
+		mode: directLake
+		source
+			entityName: dim_payment_type
+			schemaName: dw
+			expressionSource: DatabaseQuery

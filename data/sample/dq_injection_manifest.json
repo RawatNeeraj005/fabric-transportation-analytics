@@ -1,0 +1,11 @@
+{
+  "NEG_AMOUNT": 5,
+  "BAD_DURATION": 4,
+  "UNKNOWN_ZONE": 3,
+  "BAD_DISTANCE": 3,
+  "EXACT_DUPLICATES": 3,
+  "FLEET_UNMATCHED_KEYS": 28,
+  "seed": 20240101,
+  "trip_rows_written": 463,
+  "unique_trip_rows": 460
+}

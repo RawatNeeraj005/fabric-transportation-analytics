@@ -1,0 +1,46 @@
+[PASS] generator is deterministic (seeded)
+
+batch 1: bronze=463 silver=445 quarantine=15 fact=445
+[PASS] bronze row count = file rows  (463)
+[PASS] bronze = silver + quarantine + exact duplicates removed  (463 = 445 + 15 + 3)
+[PASS] quarantine catches injected NEG_AMOUNT  (expected 5, got 5)
+[PASS] quarantine catches injected BAD_DURATION  (expected 4, got 4)
+[PASS] quarantine catches injected UNKNOWN_ZONE  (expected 3, got 3)
+[PASS] quarantine catches injected BAD_DISTANCE  (expected 3, got 3)
+[PASS] no unexpected DQ codes on clean rows
+[PASS] fact grain: one row per trip_id
+[PASS] fact rows = silver rows
+[PASS] no orphan foreign keys (all keys resolve, incl. Unknown -1)
+[PASS] dimension surrogate keys unique
+[PASS] revenue reconciles silver -> gold
+[PASS] profit = revenue - cost on every row
+[PASS] hourly aggregate reconciles to fact
+[PASS] driver aggregate reconciles to fact (Unknown driver kept)
+[PASS] vehicle utilization within [0, 1]
+[PASS] independent pandas recompute: valid trip count  (pandas 445)
+[PASS] independent pandas recompute: operator revenue  (pandas 6878.88 vs sql 6878.88)
+[PASS] idempotent re-run: no row count change  ([445, 15, 25, 19, 445])
+[PASS] idempotent re-run: no fact row rewritten
+[PASS] incremental: 5 new trips appended  (445 -> 450)
+[PASS] incremental: corrected re-send updated in place (+$1 tip each)
+[PASS] late-arriving telematics re-resolve Unknown driver  (28 + 5 new - 4 resolved = 29)
+[PASS] re-resolved trips carry the late driver (D901)
+[PASS] new driver got next surrogate key, old keys untouched
+[PASS] dq_rules.yaml FACT_PK_UNIQUE (error)  (failing=0)
+[PASS] dq_rules.yaml FACT_FK_ZONE (error)  (failing=0)
+[PASS] dq_rules.yaml FACT_FK_DATE (error)  (failing=0)
+[PASS] dq_rules.yaml FACT_FK_DRIVER (error)  (failing=0)
+[PASS] dq_rules.yaml SILVER_GOLD_ROWCOUNT (error)  (failing=0)
+[PASS] dq_rules.yaml REVENUE_RECONCILIATION (error)  (failing=0)
+[PASS] dq_rules.yaml PROFIT_IDENTITY (error)  (failing=0)
+[PASS] dq_rules.yaml UTILIZATION_RANGE (error)  (failing=0)
+[INFO] dq_rules.yaml UNKNOWN_DRIVER_RATE (warn) failing=0
+[INFO] dq_rules.yaml NEGATIVE_PROFIT_TRIPS (warn) failing=0
+[PASS] KPI view trip count = fact
+
+KPI summary on the SYNTHETIC sample (after batch 2):
+  trips=450  operator_revenue=7028.25  est_profit=4661.70  revenue_per_trip=15.62  est_margin=66.3%
+  avg vehicle utilization=2.0%  top driver (rev/engaged hr)=D011 157.44
+  top demand slots: [('Thursday', 8, 1.33), ('Thursday', 9, 1.17), ('Sunday', 8, 1.17)]
+
+35/35 checks passed at 2026-11-30 11:10:50

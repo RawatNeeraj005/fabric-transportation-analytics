@@ -1,0 +1,25 @@
+table Driver
+
+	column driver_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: driver_key
+
+	column driver_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: driver_id
+
+	column first_seen_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: first_seen_date
+
+	partition 'Driver' = entity
+		mode: directLake
+		source
+			entityName: dim_driver
+			schemaName: dw
+			expressionSource: DatabaseQuery

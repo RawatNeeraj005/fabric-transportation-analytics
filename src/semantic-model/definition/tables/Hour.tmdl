@@ -1,0 +1,24 @@
+table Hour
+
+	column hour_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: hour_key
+
+	column hour_of_day
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: hour_of_day
+
+	column day_part
+		dataType: string
+		summarizeBy: none
+		sourceColumn: day_part
+
+	partition 'Hour' = entity
+		mode: directLake
+		source
+			entityName: dim_hour
+			schemaName: dw
+			expressionSource: DatabaseQuery

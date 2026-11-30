@@ -1,0 +1,7 @@
+/// Direct Lake source: the Fabric Warehouse wh_transport (dw schema).
+/// Placeholders - replace with the workspace SQL endpoint and warehouse id.
+expression DatabaseQuery =
+		let
+			database = Sql.Database("<workspace-sql-endpoint>.datawarehouse.fabric.microsoft.com", "<wh_transport-guid>")
+		in
+			database

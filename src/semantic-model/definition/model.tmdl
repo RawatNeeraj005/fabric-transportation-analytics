@@ -1,0 +1,19 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+
+ref table Trips
+ref table 'Vehicle Shift'
+ref table Date
+ref table Hour
+ref table Zone
+ref table Driver
+ref table Vehicle
+ref table Vendor
+ref table 'Payment Type'
+ref table 'Rate Code'
+ref table 'Security User Vendor'
+
+ref role 'Vendor Scope'

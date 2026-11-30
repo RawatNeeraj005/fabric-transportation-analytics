@@ -1,0 +1,19 @@
+table 'Rate Code'
+
+	column rate_code_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: rate_code_key
+
+	column rate_code_name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: rate_code_name
+
+	partition 'Rate Code' = entity
+		mode: directLake
+		source
+			entityName: dim_rate_code
+			schemaName: dw
+			expressionSource: DatabaseQuery

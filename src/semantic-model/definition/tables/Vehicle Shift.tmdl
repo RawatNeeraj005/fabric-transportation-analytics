@@ -1,0 +1,48 @@
+/// Grain: vehicle x shift date (dw.fact_vehicle_shift). Drives utilization KPIs.
+table 'Vehicle Shift'
+
+	column vehicle_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: vehicle_key
+
+	column shift_date_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: shift_date_key
+
+	column trips_in_shift
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: trips_in_shift
+
+	column shift_minutes
+		dataType: decimal
+		formatString: #,0.0
+		isHidden
+		summarizeBy: none
+		sourceColumn: shift_minutes
+
+	column engaged_minutes
+		dataType: decimal
+		formatString: #,0.0
+		isHidden
+		summarizeBy: none
+		sourceColumn: engaged_minutes
+
+	column operator_revenue_in_shift
+		dataType: decimal
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: operator_revenue_in_shift
+
+	partition 'Vehicle Shift' = entity
+		mode: directLake
+		source
+			entityName: fact_vehicle_shift
+			schemaName: dw
+			expressionSource: DatabaseQuery

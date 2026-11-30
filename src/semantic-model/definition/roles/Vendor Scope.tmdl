@@ -1,0 +1,12 @@
+/// Dynamic RLS: a user sees only the vendors mapped to their UPN.
+/// Filters Vendor -> Trips. Vehicle Shift is fleet-owned and not vendor-scoped;
+/// add vendor_key to that fact if operators must not see each other's fleet.
+role 'Vendor Scope'
+	modelPermission: read
+
+	tablePermission Vendor =
+			Vendor[vendor_key]
+			    IN CALCULATETABLE (
+			        VALUES ( 'Security User Vendor'[vendor_key] ),
+			        'Security User Vendor'[user_principal_name] = USERPRINCIPALNAME ()
+			    )

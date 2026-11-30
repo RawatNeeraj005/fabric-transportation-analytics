@@ -1,0 +1,25 @@
+table Vehicle
+
+	column vehicle_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: vehicle_key
+
+	column vehicle_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: vehicle_id
+
+	column first_seen_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: first_seen_date
+
+	partition 'Vehicle' = entity
+		mode: directLake
+		source
+			entityName: dim_vehicle
+			schemaName: dw
+			expressionSource: DatabaseQuery

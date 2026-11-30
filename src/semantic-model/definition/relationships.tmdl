@@ -1,0 +1,47 @@
+/// All relationships are many-to-one, single direction (dimension filters fact).
+/// No bidirectional filters; cross-fact analysis (trips vs shifts) goes through shared Date/Vehicle.
+
+relationship trip_pickup_date
+	fromColumn: Trips.pickup_date_key
+	toColumn: Date.date_key
+
+relationship trip_pickup_hour
+	fromColumn: Trips.pickup_hour
+	toColumn: Hour.hour_key
+
+relationship trip_pickup_zone
+	fromColumn: Trips.pickup_location_key
+	toColumn: Zone.location_key
+
+relationship trip_dropoff_zone
+	fromColumn: Trips.dropoff_location_key
+	toColumn: Zone.location_key
+	isActive: false
+
+relationship trip_driver
+	fromColumn: Trips.driver_key
+	toColumn: Driver.driver_key
+
+relationship trip_vehicle
+	fromColumn: Trips.vehicle_key
+	toColumn: Vehicle.vehicle_key
+
+relationship trip_vendor
+	fromColumn: Trips.vendor_key
+	toColumn: Vendor.vendor_key
+
+relationship trip_payment_type
+	fromColumn: Trips.payment_type_key
+	toColumn: 'Payment Type'.payment_type_key
+
+relationship trip_rate_code
+	fromColumn: Trips.rate_code_key
+	toColumn: 'Rate Code'.rate_code_key
+
+relationship shift_date
+	fromColumn: 'Vehicle Shift'.shift_date_key
+	toColumn: Date.date_key
+
+relationship shift_vehicle
+	fromColumn: 'Vehicle Shift'.vehicle_key
+	toColumn: Vehicle.vehicle_key

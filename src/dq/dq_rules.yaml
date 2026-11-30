@@ -1,0 +1,86 @@
+# =============================================================================
+# Data-quality framework - Enterprise Transportation Analytics Platform
+#
+# Two layers:
+#   1. row_rules        : evaluated per record in silver (11_silver_trips.sql).
+#                         Severity 'quarantine' => row goes to silver_trips_quarantine
+#                         with the rule code in dq_reasons; never reaches gold.
+#   2. post_load_checks : table-level assertions after gold (nb_40_dq_checks).
+#                         Each SQL returns the number of FAILING rows (0 = pass).
+#                         'error' fails the pipeline, 'warn' notifies only.
+# tests/validate.py executes every post_load_checks SQL against the sample.
+# =============================================================================
+
+row_rules:
+  - id: PARSE_ERROR
+    severity: quarantine
+    description: Required field missing or not castable (timestamps, vendor, fare, total, zones).
+  - id: NEG_AMOUNT
+    severity: quarantine
+    description: fare_amount or total_amount below zero (voids/refunds are handled by finance, not trip KPIs).
+  - id: BAD_DURATION
+    severity: quarantine
+    description: Dropoff at or before pickup, or trip longer than 6 hours.
+  - id: BAD_DISTANCE
+    severity: quarantine
+    description: trip_distance below 0 or above 200 miles.
+  - id: BAD_PASSENGERS
+    severity: quarantine
+    description: passenger_count above 9.
+  - id: UNKNOWN_ZONE
+    severity: quarantine
+    description: PULocationID or DOLocationID not present in the zone reference.
+  - id: TOTAL_MISMATCH
+    severity: quarantine
+    description: total_amount differs from the sum of its components by more than 0.05.
+  - id: DUPLICATE
+    severity: dedup
+    description: Same trip natural key (vendor, pickup, dropoff, PU, DO) seen again; latest ingested version wins.
+
+thresholds:
+  max_quarantine_pct_per_batch: 2.0     # nb_20 fails and holds the watermark above this
+  max_unknown_driver_pct: 10.0          # telematics coverage warning
+
+post_load_checks:
+  - id: FACT_PK_UNIQUE
+    severity: error
+    sql: SELECT COUNT(*) - COUNT(DISTINCT trip_id) FROM gold_fact_trip
+  - id: FACT_FK_ZONE
+    severity: error
+    sql: >-
+      SELECT COUNT(*) FROM gold_fact_trip f LEFT JOIN gold_dim_zone z ON z.location_key = f.pickup_location_key
+      WHERE z.location_key IS NULL
+  - id: FACT_FK_DATE
+    severity: error
+    sql: >-
+      SELECT COUNT(*) FROM gold_fact_trip f LEFT JOIN gold_dim_date d ON d.date_key = f.pickup_date_key
+      WHERE d.date_key IS NULL
+  - id: FACT_FK_DRIVER
+    severity: error
+    sql: >-
+      SELECT COUNT(*) FROM gold_fact_trip f LEFT JOIN gold_dim_driver d ON d.driver_key = f.driver_key
+      WHERE d.driver_key IS NULL
+  - id: SILVER_GOLD_ROWCOUNT
+    severity: error
+    sql: SELECT ABS((SELECT COUNT(*) FROM silver_trips) - (SELECT COUNT(*) FROM gold_fact_trip))
+  - id: REVENUE_RECONCILIATION
+    severity: error
+    sql: >-
+      SELECT CASE WHEN ABS((SELECT SUM(fare_amount + extra_amount + tip_amount) FROM silver_trips)
+                         - (SELECT SUM(operator_revenue) FROM gold_fact_trip)) > 0.01 THEN 1 ELSE 0 END
+  - id: PROFIT_IDENTITY
+    severity: error
+    sql: SELECT COUNT(*) FROM gold_fact_trip WHERE estimated_profit <> operator_revenue - estimated_cost
+  - id: UTILIZATION_RANGE
+    severity: error
+    sql: >-
+      SELECT COUNT(*) FROM gold_fact_vehicle_shift
+      WHERE engaged_minutes < 0 OR engaged_minutes > shift_minutes
+  - id: UNKNOWN_DRIVER_RATE
+    severity: warn
+    sql: >-
+      SELECT CASE WHEN 100.0 * SUM(CASE WHEN driver_key = -1 THEN 1 ELSE 0 END) / COUNT(*) > 10.0
+             THEN 1 ELSE 0 END FROM gold_fact_trip
+  - id: NEGATIVE_PROFIT_TRIPS
+    severity: warn
+    sql: SELECT COUNT(*) FROM gold_fact_trip WHERE estimated_profit < 0

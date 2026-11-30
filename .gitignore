@@ -1,0 +1,26 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local / scratch
+tests/_tmp/
+*.duckdb
+*.duckdb.wal
+
+# Full Kaggle download (never commit; licence + size)
+data/raw/
+*.zip
+
+# Power BI / Fabric local artifacts
+*.pbix
+.pbi/
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

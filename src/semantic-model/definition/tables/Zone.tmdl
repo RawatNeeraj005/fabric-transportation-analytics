@@ -1,0 +1,37 @@
+/// Role-playing: active relationship = pickup zone; dropoff via USERELATIONSHIP in measures.
+table Zone
+
+	column location_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: location_key
+
+	column location_id
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: location_id
+
+	column borough
+		dataType: string
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: borough
+
+	column zone_name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: zone_name
+
+	column service_zone
+		dataType: string
+		summarizeBy: none
+		sourceColumn: service_zone
+
+	partition 'Zone' = entity
+		mode: directLake
+		source
+			entityName: dim_zone
+			schemaName: dw
+			expressionSource: DatabaseQuery

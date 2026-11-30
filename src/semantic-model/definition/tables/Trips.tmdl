@@ -1,0 +1,316 @@
+/// Grain: one row per valid trip (dw.fact_trip). Columns hidden; report authors use measures.
+/// Measures are homed here: Direct Lake models cannot host a calculated (empty) measure table.
+table Trips
+
+	column trip_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: trip_id
+
+	column pickup_date_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: pickup_date_key
+
+	column pickup_hour
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: pickup_hour
+
+	column vendor_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: vendor_key
+
+	column pickup_location_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: pickup_location_key
+
+	column dropoff_location_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: dropoff_location_key
+
+	column payment_type_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: payment_type_key
+
+	column rate_code_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: rate_code_key
+
+	column driver_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: driver_key
+
+	column vehicle_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: vehicle_key
+
+	column passenger_count
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: passenger_count
+
+	column pickup_ts
+		dataType: dateTime
+		isHidden
+		summarizeBy: none
+		sourceColumn: pickup_ts
+
+	column dropoff_ts
+		dataType: dateTime
+		isHidden
+		summarizeBy: none
+		sourceColumn: dropoff_ts
+
+	column trip_distance_mi
+		dataType: decimal
+		formatString: #,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: trip_distance_mi
+
+	column trip_duration_min
+		dataType: decimal
+		formatString: #,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: trip_duration_min
+
+	column fare_amount
+		dataType: decimal
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: fare_amount
+
+	column extra_amount
+		dataType: decimal
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: extra_amount
+
+	column tip_amount
+		dataType: decimal
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: tip_amount
+
+	column tolls_amount
+		dataType: decimal
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: tolls_amount
+
+	column taxes_surcharges_amount
+		dataType: decimal
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: taxes_surcharges_amount
+
+	column gross_amount
+		dataType: decimal
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: gross_amount
+
+	column operator_revenue
+		dataType: decimal
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: operator_revenue
+
+	column estimated_cost
+		dataType: decimal
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: estimated_cost
+
+	column estimated_profit
+		dataType: decimal
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: estimated_profit
+
+
+
+	measure 'Trip Count' = COUNTROWS ( Trips )
+		formatString: #,0
+		displayFolder: Volume
+
+	measure 'Gross Amount' = SUM ( Trips[gross_amount] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: Revenue
+
+	measure 'Operator Revenue' = SUM ( Trips[operator_revenue] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: Revenue
+
+	measure 'Revenue per Trip' = DIVIDE ( [Operator Revenue], [Trip Count] )
+		formatString: \$#,0.00
+		displayFolder: Revenue
+
+	measure 'Revenue per Mile' = DIVIDE ( [Operator Revenue], SUM ( Trips[trip_distance_mi] ) )
+		formatString: \$#,0.00
+		displayFolder: Revenue
+
+	/// ASSUMPTION-DRIVEN: cost parameters come from cfg_cost_assumption, not from the dataset.
+	measure 'Estimated Cost' = SUM ( Trips[estimated_cost] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: Profit (estimated)
+
+	measure 'Estimated Profit' = SUM ( Trips[estimated_profit] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: Profit (estimated)
+
+	measure 'Est. Profit Margin %' = DIVIDE ( [Estimated Profit], [Operator Revenue] )
+		formatString: 0.0%
+		displayFolder: Profit (estimated)
+
+	measure 'Card Tip Rate %' =
+			VAR CardFare = CALCULATE ( SUM ( Trips[fare_amount] ), 'Payment Type'[is_card] = TRUE () )
+			VAR CardTips = CALCULATE ( SUM ( Trips[tip_amount] ), 'Payment Type'[is_card] = TRUE () )
+			RETURN DIVIDE ( CardTips, CardFare )
+		formatString: 0.0%
+		displayFolder: Revenue
+
+	measure 'Avg Trip Distance (mi)' = AVERAGE ( Trips[trip_distance_mi] )
+		formatString: #,0.00
+		displayFolder: Volume
+
+	measure 'Avg Trip Duration (min)' = AVERAGE ( Trips[trip_duration_min] )
+		formatString: #,0.0
+		displayFolder: Volume
+
+	measure 'Engaged Hours' = DIVIDE ( SUM ( Trips[trip_duration_min] ), 60 )
+		formatString: #,0.0
+		displayFolder: Driver
+
+	/// driver_key -1 is the Unknown member (no telematics match). It is a real key,
+	/// not BLANK, so exclude it explicitly rather than relying on DISTINCTCOUNTNOBLANK.
+	measure 'Active Drivers' =
+			CALCULATE ( DISTINCTCOUNT ( Trips[driver_key] ), KEEPFILTERS ( Trips[driver_key] <> -1 ) )
+		formatString: #,0
+		displayFolder: Driver
+
+	measure 'Revenue per Engaged Hour' = DIVIDE ( [Operator Revenue], [Engaged Hours] )
+		formatString: \$#,0.00
+		displayFolder: Driver
+
+	measure 'Trips per Driver per Day' =
+			DIVIDE (
+			    CALCULATE ( [Trip Count], KEEPFILTERS ( Trips[driver_key] <> -1 ) ),
+			    SUMX ( VALUES ( 'Date'[calendar_date] ), [Active Drivers] )
+			)
+		formatString: #,0.0
+		displayFolder: Driver
+
+	measure 'Driver Rank (Rev/Engaged Hr)' =
+			IF (
+			    ISINSCOPE ( Driver[driver_id] ) && SELECTEDVALUE ( Driver[driver_key] ) <> -1,
+			    RANKX (
+			        FILTER ( ALLSELECTED ( Driver[driver_id], Driver[driver_key] ), Driver[driver_key] <> -1 ),
+			        [Revenue per Engaged Hour], , DESC, DENSE
+			    )
+			)
+		formatString: #,0
+		displayFolder: Driver
+
+	measure 'Telematics Coverage %' =
+			DIVIDE ( CALCULATE ( [Trip Count], KEEPFILTERS ( Trips[driver_key] <> -1 ) ), [Trip Count] )
+		formatString: 0.0%
+		displayFolder: Data Quality
+
+	measure 'Shift Hours' = DIVIDE ( SUM ( 'Vehicle Shift'[shift_minutes] ), 60 )
+		formatString: #,0.0
+		displayFolder: Vehicle
+
+	measure 'Engaged Shift Hours' = DIVIDE ( SUM ( 'Vehicle Shift'[engaged_minutes] ), 60 )
+		formatString: #,0.0
+		displayFolder: Vehicle
+
+	/// Ratio of sums (not average of daily ratios) so long and short shifts weigh correctly.
+	measure 'Vehicle Utilization %' = DIVIDE ( [Engaged Shift Hours], [Shift Hours] )
+		formatString: 0.0%
+		displayFolder: Vehicle
+
+	measure 'Active Vehicles' =
+			CALCULATE ( DISTINCTCOUNT ( 'Vehicle Shift'[vehicle_key] ), KEEPFILTERS ( 'Vehicle Shift'[vehicle_key] <> -1 ) )
+		formatString: #,0
+		displayFolder: Vehicle
+
+	/// Average trips per calendar day inside the data range (zero-trip days count as 0).
+	measure 'Avg Trips per Day' =
+			VAR FirstTrip = CALCULATE ( MIN ( Trips[pickup_ts] ), REMOVEFILTERS ( Hour ) )
+			VAR LastTrip  = CALCULATE ( MAX ( Trips[pickup_ts] ), REMOVEFILTERS ( Hour ) )
+			VAR DaysInRange =
+			    COUNTROWS ( FILTER ( VALUES ( 'Date'[calendar_date] ),
+			        'Date'[calendar_date] >= INT ( FirstTrip ) && 'Date'[calendar_date] <= INT ( LastTrip ) ) )
+			RETURN DIVIDE ( [Trip Count], DaysInRange )
+		formatString: #,0.00
+		displayFolder: Demand
+
+	measure 'Peak Hour' =
+			VAR Ranked = TOPN ( 1, VALUES ( Hour[hour_of_day] ), [Trip Count], DESC, Hour[hour_of_day], ASC )
+			RETURN IF ( [Trip Count] > 0, FORMAT ( MAXX ( Ranked, Hour[hour_of_day] ), "00" ) & ":00" )
+		displayFolder: Demand
+
+	measure 'Peak Hour Share %' =
+			VAR PeakTrips = MAXX ( VALUES ( Hour[hour_of_day] ), [Trip Count] )
+			RETURN DIVIDE ( PeakTrips, [Trip Count] )
+		formatString: 0.0%
+		displayFolder: Demand
+
+	measure 'Dropoff Trip Count' =
+			CALCULATE ( [Trip Count], USERELATIONSHIP ( Trips[dropoff_location_key], Zone[location_key] ) )
+		formatString: #,0
+		displayFolder: Demand
+
+	measure 'Operator Revenue PM' =
+			CALCULATE ( [Operator Revenue], DATEADD ( 'Date'[calendar_date], -1, MONTH ) )
+		formatString: \$#,0.00
+		displayFolder: Time Intelligence
+
+	measure 'Operator Revenue MoM %' =
+			VAR Prev = [Operator Revenue PM]
+			RETURN IF ( NOT ISBLANK ( Prev ), DIVIDE ( [Operator Revenue] - Prev, Prev ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time Intelligence
+
+	measure 'Trip Count WoW %' =
+			VAR Prev = CALCULATE ( [Trip Count], DATEADD ( 'Date'[calendar_date], -7, DAY ) )
+			RETURN IF ( NOT ISBLANK ( Prev ), DIVIDE ( [Trip Count] - Prev, Prev ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time Intelligence
+
+	partition 'Trips' = entity
+		mode: directLake
+		source
+			entityName: fact_trip
+			schemaName: dw
+			expressionSource: DatabaseQuery

@@ -1,0 +1,22 @@
+/// RLS mapping (UPN -> vendor). Hidden and unrelated; read only by the 'Vendor Scope' role.
+table 'Security User Vendor'
+	isHidden
+
+	column user_principal_name
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: user_principal_name
+
+	column vendor_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: vendor_key
+
+	partition 'Security User Vendor' = entity
+		mode: directLake
+		source
+			entityName: security_user_vendor
+			schemaName: dw
+			expressionSource: DatabaseQuery

@@ -1,0 +1,163 @@
+{
+  "name": "pl_transport_daily",
+  "properties": {
+    "description": "ILLUSTRATIVE Fabric Data Factory pipeline definition (not exported from a live workspace). Daily: land source files -> bronze -> silver (DQ gate) -> gold -> post-load DQ -> Warehouse load -> semantic model refresh. GUIDs are placeholders.",
+    "parameters": {
+      "run_date": { "type": "string", "defaultValue": "" },
+      "source_container_path": { "type": "string", "defaultValue": "nyc-taxi/incoming" },
+      "max_quarantine_pct": { "type": "string", "defaultValue": "2.0" }
+    },
+    "variables": {
+      "batch_id": { "type": "String" }
+    },
+    "activities": [
+      {
+        "name": "Set batch_id",
+        "type": "SetVariable",
+        "dependsOn": [],
+        "typeProperties": {
+          "variableName": "batch_id",
+          "value": { "value": "@concat(formatDateTime(coalesce(pipeline().parameters.run_date, utcNow()), 'yyyyMMdd'), '_', pipeline().RunId)", "type": "Expression" }
+        }
+      },
+      {
+        "name": "Copy source files to landing",
+        "type": "Copy",
+        "dependsOn": [ { "activity": "Set batch_id", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.02:00:00", "retry": 2, "retryIntervalInSeconds": 120 },
+        "typeProperties": {
+          "source": {
+            "type": "BinarySource",
+            "storeSettings": {
+              "type": "AzureBlobFSReadSettings",
+              "recursive": true,
+              "wildcardFolderPath": { "value": "@pipeline().parameters.source_container_path", "type": "Expression" },
+              "wildcardFileName": "*.csv",
+              "modifiedDatetimeStart": { "value": "@addDays(coalesce(pipeline().parameters.run_date, utcNow()), -1)", "type": "Expression" }
+            }
+          },
+          "sink": {
+            "type": "BinarySink",
+            "storeSettings": { "type": "LakehouseWriteSettings", "copyBehavior": "PreserveHierarchy" }
+          }
+        },
+        "externalReferences": { "connection": "<adls-connection-guid>" },
+        "inputs": [],
+        "outputs": [ { "referenceName": "lh_transport_Files_landing", "type": "DatasetReference" } ]
+      },
+      {
+        "name": "Get landed files",
+        "type": "GetMetadata",
+        "dependsOn": [ { "activity": "Copy source files to landing", "dependencyConditions": [ "Succeeded" ] } ],
+        "typeProperties": {
+          "fieldList": [ "childItems" ],
+          "datasetSettings": { "type": "Binary", "linkedService": { "name": "lh_transport" }, "typeProperties": { "location": { "type": "LakehouseLocation", "folderPath": "landing/trips" } } }
+        }
+      },
+      {
+        "name": "ForEach file -> bronze",
+        "type": "ForEach",
+        "dependsOn": [ { "activity": "Get landed files", "dependencyConditions": [ "Succeeded" ] } ],
+        "typeProperties": {
+          "isSequential": false,
+          "batchCount": 4,
+          "items": { "value": "@activity('Get landed files').output.childItems", "type": "Expression" },
+          "activities": [
+            {
+              "name": "nb_10_bronze_ingest",
+              "type": "TridentNotebook",
+              "policy": { "timeout": "0.01:00:00", "retry": 1, "retryIntervalInSeconds": 60 },
+              "typeProperties": {
+                "notebookId": "<nb_10_bronze_ingest-guid>",
+                "workspaceId": "<workspace-guid>",
+                "parameters": {
+                  "entity": { "value": "trips", "type": "string" },
+                  "source_path": { "value": { "value": "@concat('Files/landing/trips/', item().name)", "type": "Expression" }, "type": "string" },
+                  "batch_id": { "value": { "value": "@variables('batch_id')", "type": "Expression" }, "type": "string" },
+                  "run_id": { "value": { "value": "@pipeline().RunId", "type": "Expression" }, "type": "string" }
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "nb_20_silver_transform",
+        "type": "TridentNotebook",
+        "dependsOn": [ { "activity": "ForEach file -> bronze", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.02:00:00", "retry": 0 },
+        "typeProperties": {
+          "notebookId": "<nb_20_silver_transform-guid>",
+          "workspaceId": "<workspace-guid>",
+          "parameters": {
+            "run_id": { "value": { "value": "@pipeline().RunId", "type": "Expression" }, "type": "string" },
+            "max_quarantine_pct": { "value": { "value": "@float(pipeline().parameters.max_quarantine_pct)", "type": "Expression" }, "type": "float" }
+          }
+        }
+      },
+      {
+        "name": "nb_30_gold_build",
+        "type": "TridentNotebook",
+        "dependsOn": [ { "activity": "nb_20_silver_transform", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.02:00:00", "retry": 1, "retryIntervalInSeconds": 120 },
+        "typeProperties": {
+          "notebookId": "<nb_30_gold_build-guid>",
+          "workspaceId": "<workspace-guid>",
+          "parameters": { "run_id": { "value": { "value": "@pipeline().RunId", "type": "Expression" }, "type": "string" } }
+        }
+      },
+      {
+        "name": "nb_40_dq_checks",
+        "type": "TridentNotebook",
+        "dependsOn": [ { "activity": "nb_30_gold_build", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.00:30:00", "retry": 0 },
+        "typeProperties": {
+          "notebookId": "<nb_40_dq_checks-guid>",
+          "workspaceId": "<workspace-guid>",
+          "parameters": { "run_id": { "value": { "value": "@pipeline().RunId", "type": "Expression" }, "type": "string" } }
+        }
+      },
+      {
+        "name": "Warehouse load (etl.usp_load_all)",
+        "type": "SqlServerStoredProcedure",
+        "dependsOn": [ { "activity": "nb_40_dq_checks", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.01:00:00", "retry": 1, "retryIntervalInSeconds": 60 },
+        "linkedService": { "name": "wh_transport", "properties": { "type": "DataWarehouse", "typeProperties": { "artifactId": "<warehouse-guid>", "workspaceId": "<workspace-guid>" } } },
+        "typeProperties": {
+          "storedProcedureName": "[etl].[usp_load_all]",
+          "storedProcedureParameters": { "pipeline_run_id": { "value": { "value": "@pipeline().RunId", "type": "Expression" }, "type": "String" } }
+        }
+      },
+      {
+        "name": "Refresh semantic model",
+        "type": "PBISemanticModelRefresh",
+        "dependsOn": [ { "activity": "Warehouse load (etl.usp_load_all)", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.00:30:00", "retry": 1, "retryIntervalInSeconds": 120 },
+        "typeProperties": {
+          "method": "post",
+          "groupId": "<workspace-guid>",
+          "datasetId": "<semantic-model-guid>",
+          "commitMode": "Transactional",
+          "waitOnCompletion": true,
+          "operationType": "Framing"
+        }
+      },
+      {
+        "name": "Notify failure",
+        "type": "Teams",
+        "dependsOn": [
+          { "activity": "nb_20_silver_transform", "dependencyConditions": [ "Failed" ] },
+          { "activity": "nb_30_gold_build", "dependencyConditions": [ "Failed" ] },
+          { "activity": "nb_40_dq_checks", "dependencyConditions": [ "Failed" ] },
+          { "activity": "Warehouse load (etl.usp_load_all)", "dependencyConditions": [ "Failed" ] }
+        ],
+        "typeProperties": {
+          "recipients": "<data-platform-alerts-channel>",
+          "subject": { "value": "@concat('pl_transport_daily failed - run ', pipeline().RunId)", "type": "Expression" },
+          "message": { "value": "@concat('Batch ', variables('batch_id'), ' failed. Check etl_run_log / dq_check_results in lh_transport.')", "type": "Expression" }
+        }
+      }
+    ],
+    "annotations": [ "medallion", "daily", "reference-implementation" ]
+  }
+}
