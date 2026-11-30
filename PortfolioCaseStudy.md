@@ -1,6 +1,6 @@
 # Portfolio Case Study - Enterprise Transportation Analytics Platform
 
-*[YOUR NAME] - Senior Analytics Engineer (Microsoft Fabric, Power BI)*
+*Neeraj Rawat - Senior Analytics Engineer (Microsoft Fabric, Power BI)*
 
 > Reference implementation on the public Kaggle dataset `diishasiing/revenue-for-cab-drivers` with a
 > synthetic sample. The scenario is illustrative; no client, employer or real business result is implied.

@@ -9,7 +9,7 @@ Data Factory -> Lakehouse (bronze / silver / gold) -> Warehouse -> Direct Lake s
 > claim results from the full dataset. Every number quoted below was computed by `tests/validate.py`
 > on that synthetic sample and has no business meaning.
 
-Author: [YOUR NAME] - Senior Analytics Engineer / Microsoft Fabric Analytics Engineer
+Author: Neeraj Rawat - Senior Analytics Engineer / Microsoft Fabric Analytics Engineer
 ([LINKEDIN_URL] | [EMAIL] | [Portfolio](https://rawatneeraj005.github.io/portfolio-website/))
 
 ---
