@@ -23,6 +23,39 @@ exact file names. Wireframes for every report page are in [../PowerBI.md](../Pow
 Guidelines: 1600 px wide minimum, synthetic or public data only, no tenant names, user names or
 workspace IDs visible.
 
+## Dashboard mockups (rendered design mockups, not screenshots)
+
+These PNGs are design mockups, not Power BI screenshots. They follow the page layouts in the dashboard design doc and every number on them is computed from the synthetic sample by `screenshots/mockups/generate_mockups.py`, which runs the lakehouse SQL in `src/sql/lakehouse/` and the KPI views in `tests/sql/kpi_views_duckdb.sql`, run in DuckDB with the `tests/validate.py` harness (first batch only). The canvas is deliberately neutral (no product UI, logos or fonts) and each image carries a "Design mockup - synthetic sample data" footer. Charts follow a shared standard: one value axis per chart, so dual-axis visuals in the design doc are drawn as stacked single-axis panels, and pie tiles as segmented bars. The real screenshots listed above are still to be captured; the mockups do not replace them.
+
+```bash
+pip install -r requirements.txt matplotlib
+python screenshots/mockups/generate_mockups.py   # writes screenshots/mockups/*.png (3200 x 1800, 16:9)
+```
+
+**Page 1 - Executive Overview**
+
+![Page 1 - Executive Overview - design mockup](mockups/pbi_mock_01_executive_overview.png)
+
+*Design mockup rendered from synthetic sample data; real screenshots to be added after building in Power BI.*
+
+**Page 2 - Driver Performance**
+
+![Page 2 - Driver Performance - design mockup](mockups/pbi_mock_02_driver_performance.png)
+
+*Design mockup rendered from synthetic sample data; real screenshots to be added after building in Power BI.*
+
+**Page 3 - Fleet Utilization**
+
+![Page 3 - Fleet Utilization - design mockup](mockups/pbi_mock_03_fleet_utilization.png)
+
+*Design mockup rendered from synthetic sample data; real screenshots to be added after building in Power BI.*
+
+**Page 4 - Demand and Peak Hours heatmap**
+
+![Page 4 - Demand and Peak Hours heatmap - design mockup](mockups/pbi_mock_04_demand_peak_hours.png)
+
+*Design mockup rendered from synthetic sample data; real screenshots to be added after building in Power BI.*
+
 ## Wireframe - Executive Overview
 
 ```
