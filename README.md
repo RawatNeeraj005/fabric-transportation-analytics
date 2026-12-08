@@ -1,5 +1,7 @@
 # Enterprise Transportation Analytics Platform (Microsoft Fabric)
 
+![Microsoft Fabric](https://img.shields.io/badge/Microsoft%20Fabric-Lakehouse%20%7C%20Warehouse-117865?style=flat) ![Power BI](https://img.shields.io/badge/Power%20BI-Direct%20Lake%20%7C%20TMDL-F2C811?style=flat&logo=powerbi&logoColor=black) ![PySpark](https://img.shields.io/badge/PySpark-Spark%20SQL-E25A1C?style=flat&logo=apachespark&logoColor=white) ![DuckDB](https://img.shields.io/badge/DuckDB-local%20tests-FFF000?style=flat&logo=duckdb&logoColor=black) ![Python](https://img.shields.io/badge/Python-pandas%20%7C%20PyYAML-3776AB?style=flat&logo=python&logoColor=white)
+
 End-to-end Microsoft Fabric reference implementation for taxi / ride-hail trip analytics:
 Data Factory -> Lakehouse (bronze / silver / gold) -> Warehouse -> Direct Lake semantic model -> Power BI.
 
@@ -9,8 +11,7 @@ Data Factory -> Lakehouse (bronze / silver / gold) -> Warehouse -> Direct Lake s
 > claim results from the full dataset. Every number quoted below was computed by `tests/validate.py`
 > on that synthetic sample and has no business meaning.
 
-Author: Neeraj Rawat - Senior Analytics Engineer / Microsoft Fabric Analytics Engineer
-([LINKEDIN_URL] | [EMAIL] | [Portfolio](https://rawatneeraj005.github.io/))
+Author: **Neeraj Rawat** · AI-Driven Data & Analytics Architect · Microsoft Fabric Specialist · [Portfolio site](https://rawatneeraj005.github.io/) · [All projects](https://github.com/RawatNeeraj005)
 
 ---
 
@@ -27,6 +28,40 @@ utilization and demand by hour. This repo shows how I would build that on Micros
 - **Direct Lake semantic model** in TMDL with 28 documented DAX measures and dynamic RLS.
 - **Executable validation**: the same lakehouse SQL files the notebooks run are executed locally in DuckDB
   against the sample; 35 automated checks pass (see [Implementation](#implementation)).
+
+## 🧾 Project Summary
+
+| Project Name | Tools / Technologies | Role | Domain | Data |
+|---|---|---|---|---|
+| Enterprise Transportation Analytics Platform (Microsoft Fabric) | Microsoft Fabric (Data Factory, Lakehouse, Warehouse, Direct Lake), PySpark / Spark SQL, T-SQL, Power BI (DAX, TMDL, RLS), DuckDB, Python (pandas, PyYAML) | Analytics Engineer & BI Architect (solo build) | Transportation / taxi and ride-hail fleet: revenue, estimated profit, driver and vehicle utilization, demand | `data/sample/` (synthetic): `trips_sample.csv` 463 trips, `taxi_zone_lookup_sample.csv` 20 zones, plus simulated telematics `fleet_trip_log_sample.csv` 432 rows and `fleet_shift_sample.csv` 200 rows; defects listed in `dq_injection_manifest.json`. |
+
+## 🛠️ My Responsibilities
+
+- Wrote the Fabric notebooks `src/notebooks/nb_00_common.py` to `nb_40_dq_checks.py`: bronze ingest with lineage, silver transform with quarantine, gold build, post-load DQ.
+- Wrote the lakehouse Spark SQL (`src/sql/lakehouse/00..22`): DDL, cost-assumption config, silver trips with watermark + hash MERGE, gold dimensions, fact and aggregates.
+- Built the Warehouse serving layer (`src/sql/warehouse/01..04`): tables, ETL procedures, `rpt` KPI views and RLS.
+- Authored the Direct Lake semantic model in TMDL (`src/semantic-model/`): 28 DAX measures and the `Vendor Scope` dynamic RLS role.
+- Declared DQ rules in `src/dq/dq_rules.yaml` and wrote `tests/validate.py`, which executes the same lakehouse SQL in DuckDB: 35 checks including idempotent re-run, incremental replay and late-arriving telematics.
+- Defined orchestration in `src/pipeline/pl_transport_daily.json` and rendered mockups with `screenshots/mockups/generate_mockups.py`.
+
+## 🧗 Challenges & How I Solved Them
+
+| Challenge | How I solved it |
+|---|---|
+| Testing Spark SQL without a Spark cluster | Kept transformations in versioned SQL files that DuckDB also executes (`tests/validate.py`, `tests/sql/kpi_views_duckdb.sql`) |
+| Reloads must not renumber surrogate keys | `MAX(key) + ROW_NUMBER()` for new members only; validator checks old keys are untouched |
+| Telematics arrive after the trips | Trips land on Unknown driver `-1` and are re-resolved on the next run; totals reconcile throughout |
+| A failed DQ batch must not be skipped forever | Batch DQ gate holds the watermark so the batch is re-processed after the fix |
+| SQL-endpoint RLS forces Direct Lake fallback | Power BI RLS defined in the semantic model; SQL RLS kept for SQL users |
+
+## 🧰 Tech Used
+
+| Category | Tools |
+|---|---|
+| Platform (design, not deployed) | Microsoft Fabric Data Factory, Lakehouse (Delta), Warehouse |
+| Data engineering | PySpark, Spark SQL, T-SQL (procedures, views, RLS) |
+| Semantic model / BI | Power BI Direct Lake model in TMDL, DAX, dynamic RLS |
+| Testing / tooling | DuckDB, Python (pandas, PyYAML), matplotlib mockups |
 
 ## Business Problem
 
@@ -212,6 +247,12 @@ What the solution enables (expected outcomes, not measured results):
 - **Public trip data has no cost, driver or vehicle data.** Say so, model the gap explicitly (config table,
   simulated feed, Unknown member) rather than inventing numbers.
 
+## 🎯 Key Takeaways
+
+- Write transformation SQL once and execute it locally to get real tests.
+- Stable surrogate keys and Unknown members keep facts and reports reconciled.
+- Model data gaps (cost, driver, vehicle) explicitly rather than inventing numbers.
+
 ## Dataset Information
 
 - **Kaggle slug:** `diishasiing/revenue-for-cab-drivers` (title on Kaggle: "NYC Taxi Fare Dataset")
@@ -260,3 +301,6 @@ fabric-transportation-analytics/
 
 Related repos: [fabric-retail-analytics](https://github.com/RawatNeeraj005/fabric-retail-analytics) |
 [architecture-gallery](https://github.com/RawatNeeraj005/architecture-gallery)
+
+---
+<sub>Part of <b>Neeraj Rawat's</b> data & AI portfolio. Hands-on implementations live on <a href="https://github.com/RawatNeeraj005">RawatNeeraj005</a>; flagship reference architectures (Microsoft Fabric, AI conversational BI, manufacturing, AWS) live on <a href="https://github.com/NeerajRawatDataAnalyst">NeerajRawatDataAnalyst</a>. All datasets in this repository are synthetic or public samples; no employer or client data is used.</sub>
